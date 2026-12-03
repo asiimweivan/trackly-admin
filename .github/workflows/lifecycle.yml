@@ -10,6 +10,7 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,4 +34,4 @@ jobs:
         if: always()
         with:
           path: .lifecycle
-          key: lifecycle-state-${{ github.run_id }}
+          key: lifecycle-state-${{ github.run_id }}-${{ github.run_attempt }}

@@ -31,6 +31,7 @@ async function api(method, url, body, token, tries = 4) {
         method,
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
         body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(60000),   // never hang on a sleeping backend
       });
       if (r.status === 401 || r.status === 403) throw Object.assign(new Error("auth " + r.status), { fatal: true });
       if (!r.ok) throw new Error(method + " " + url + " -> " + r.status + " " + (await r.text()).slice(0, 200));
