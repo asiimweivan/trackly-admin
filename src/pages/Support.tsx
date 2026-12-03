@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Headphones, Plus, Mail, Smartphone, Send, Search } from "lucide-react";
+import { Headphones, Plus, Mail, Smartphone, Send, Search, MessageCircle, Phone } from "lucide-react";
 import { adminApi } from "../api/admin";
+import { waLink, telLink } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GRAY = "#9CA3AF"; const RED = "#EF4444";
 
@@ -100,7 +101,7 @@ export default function Support() {
         || (t.contactName || "").toLowerCase().includes(q)
         || (t.subject || "").toLowerCase().includes(q);
     })
-    .sort((a, b) => (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1));
+    .sort((a, b) => ((PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1)) || String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
 
   return (
     <div>
@@ -169,7 +170,11 @@ export default function Support() {
                   <td style={{ padding: "14px 16px" }}>
                     <button onClick={() => { setDetail(t); setResponse(""); setReplyStatus("resolved"); }} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}>
                       <div style={{ fontWeight: 700, color: NAVY, fontSize: 13 }}>{t.businessName || t.contactName || "Unknown"}</div>
-                      <div style={{ fontSize: 11, color: GRAY }}>{t.contactPhone || t.contactEmail || ""}</div>
+                      <div style={{ fontSize: 11, color: GRAY, display: "flex", alignItems: "center", gap: 8 }}>
+                        {t.contactPhone || t.contactEmail || ""}
+                        {waLink(t.contactPhone) && <a href={waLink(t.contactPhone, "Hello, this is Trackly Support. We received your message and we are here to help. Call 0785004175 or email support@ivanexo.com.")} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={15} /></a>}
+                        {telLink(t.contactPhone) && <a href={telLink(t.contactPhone)} onClick={e => e.stopPropagation()} title="Call" style={{ color: NAVY, display: "flex" }}><Phone size={14} /></a>}
+                      </div>
                     </button>
                   </td>
                   <td style={{ padding: "14px 16px", fontSize: 12, color: "#374151", maxWidth: 240 }}>{t.subject}</td>

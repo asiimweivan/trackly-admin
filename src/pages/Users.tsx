@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Users as UsersIcon, Search, CheckCircle2, XCircle, RotateCcw, Trash2, Store, Briefcase, ShieldCheck, UserCog, Clock } from "lucide-react";
+import { Users as UsersIcon, Search, Download, CheckCircle2, XCircle, RotateCcw, Trash2, Store, Briefcase, ShieldCheck, UserCog, Clock } from "lucide-react";
 import { adminApi } from "../api/admin";
 import { effectivePlan } from "../utils/plans";
+import { downloadCsv, kDay } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GOLD = "#D4860A"; const GRAY = "#9CA3AF"; const RED = "#EF4444";
 
@@ -63,6 +64,7 @@ export default function Users() {
   const [search, setSearch] = useState("");
   const [plan, setPlan] = useState("all");
   const [busy, setBusy] = useState("");
+  const [sort, setSort] = useState("newest");
 
   const load = async () => {
     const [u, d] = await Promise.all([
@@ -108,8 +110,12 @@ export default function Users() {
     .filter(u => tab === "all" || catOf(u.role) === tab)
     .filter(u => plan === "all" || catOf(u.role) !== "owners" || effectivePlan(u.planKey, u.subscriptionStatus) === plan)
     .filter(u => !q || [u.fullName, u.phone, u.email, u.businessName, u.role].some((v: any) => (v || "").toLowerCase().includes(q)))
-    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")),
-  [users, tab, plan, q]);
+    .sort((a, b) => sort === "login" ? (b.lastLoginAt || "").localeCompare(a.lastLoginAt || "") : sort === "name" ? (a.fullName || "").localeCompare(b.fullName || "") : (b.createdAt || "").localeCompare(a.createdAt || "")),
+  [users, tab, plan, q, sort]);
+  const exportCsv = () => downloadCsv(`trackly-users-${kDay(new Date().toISOString())}.csv`, [
+    ["Name", "Phone", "Email", "Role", "Business", "Active", "Last login", "Joined"],
+    ...shownUsers.map(u => [u.fullName, u.phone, u.email, u.role, u.businessName, u.isActive === false ? "no" : "yes", u.lastLoginAt ? kDay(u.lastLoginAt) : "", kDay(u.createdAt)]),
+  ]);
 
   const shownDeleted = useMemo(() => deleted
     .filter(a => !q || [a.fullName, a.phone, a.email, a.businessName].some((v: any) => (v || "").toLowerCase().includes(q)))
@@ -131,10 +137,18 @@ export default function Users() {
           </h1>
           <p style={{ color: GRAY, margin: "4px 0 0", fontSize: 13 }}>{users.length} registered users{deleted.length ? ` · ${deleted.length} deleted` : ""}</p>
         </div>
-        <div style={{ position: "relative" }}>
-          <Search size={16} color={GRAY} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, email, business..."
-            style={{ padding: "10px 16px 10px 38px", border: "1.5px solid #E5E7EB", borderRadius: 10, fontSize: 13, width: 300, outline: "none" }} />
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ position: "relative" }}>
+            <Search size={16} color={GRAY} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, email, business..."
+              style={{ padding: "10px 16px 10px 38px", border: "1.5px solid #E5E7EB", borderRadius: 10, fontSize: 13, width: 300, maxWidth: "100%", outline: "none" }} />
+          </div>
+          <select value={sort} onChange={e => setSort(e.target.value)} style={{ padding: "10px 12px", border: "1.5px solid #E5E7EB", borderRadius: 10, fontSize: 13, background: "#fff" }}>
+            <option value="newest">Newest first</option>
+            <option value="login">Last login</option>
+            <option value="name">Name A-Z</option>
+          </select>
+          <button onClick={exportCsv} disabled={!shownUsers.length} style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 14px", border: "1.5px solid #E5E7EB", borderRadius: 10, background: "#fff", fontSize: 13, fontWeight: 700, color: NAVY, cursor: "pointer" }}><Download size={15} /> CSV</button>
         </div>
       </div>
 

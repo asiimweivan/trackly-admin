@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Bell, FileText, Lightbulb, CheckCircle2, XCircle, Send, Mail, AlertTriangle } from "lucide-react";
 import { adminApi } from "../api/admin";
+import { flags, loginMap } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GRAY = "#9CA3AF";
 
@@ -30,19 +31,45 @@ export default function Notifications() {
   const [errText, setErrText] = useState("");
   const [result, setResult] = useState<any>(null);
   const [businesses, setBusinesses] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
+  const [progress, setProgress] = useState("");
 
   useEffect(() => {
     adminApi.getBusinesses().then(r => setBusinesses(r.data)).catch(() => {});
+    adminApi.getUsers().then(r => setUsers(r.data)).catch(() => {});
   }, []);
 
-  const needsTarget = (form.targetType === "plan" || form.targetType === "business") && !form.targetValue;
+  const SEGS: Record<string, string> = { never: "Signed up, never sold", quiet: "Quiet for 7+ days", pending: "Pending payment" };
+  const segList = form.targetType === "segment" && form.targetValue
+    ? businesses.filter(b => { const f = flags(b, loginMap(users)); return form.targetValue === "never" ? f.neverSold && !f.pending : form.targetValue === "quiet" ? f.quiet : f.pending; })
+    : [];
+  const needsTarget = (form.targetType === "plan" || form.targetType === "business" || form.targetType === "segment") && !form.targetValue;
   const pushWarn = form.channel !== "email" && PAYMENT_WORDS.test(form.title + " " + form.body);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true); setMsg(""); setErrText(""); setResult(null);
     try {
-      const res: any = await adminApi.sendNotification(form);
+      let res: any;
+      if (form.targetType === "segment") {
+        if (!segList.length) throw { response: { status: 0, data: { message: "Nobody is in this group right now." } } };
+        if (segList.length > 50) throw { response: { status: 0, data: { message: "More than 50 people in this group. Send in smaller groups." } } };
+        if (!window.confirm(`Send this message to ${segList.length} business(es) in "${SEGS[form.targetValue]}"?`)) { setLoading(false); return; }
+        let pushSent = 0, emailQueued = 0, noEmailAddress = 0, skippedOverDailyLimit = 0, failed = 0;
+        for (let i = 0; i < segList.length; i++) {
+          setProgress(`Sending ${i + 1} of ${segList.length}...`);
+          try {
+            const r: any = await adminApi.sendNotification({ ...form, targetType: "business", targetValue: segList[i].id });
+            const d = r && r.data ? r.data : {};
+            pushSent += d.pushSent || 0; emailQueued += d.emailQueued || 0; noEmailAddress += d.noEmailAddress || 0; skippedOverDailyLimit += d.skippedOverDailyLimit || 0;
+          } catch { failed++; }
+        }
+        setProgress("");
+        res = { data: { channel: form.channel, pushSent, emailQueued, noEmailAddress, skippedOverDailyLimit } };
+        if (failed) setErrText(`${failed} could not be sent.`);
+      } else {
+        res = await adminApi.sendNotification(form);
+      }
       setResult(res && res.data ? res.data : {});
       setMsg("success");
       setForm({ title: "", body: "", targetType: "all", targetValue: "", channel: form.channel });
@@ -85,7 +112,7 @@ export default function Notifications() {
         <p style={{ color: GRAY, margin: "4px 0 0", fontSize: 13 }}>Send push notifications or e-mails to businesses</p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))", gap: 24 }}>
         <div style={{ background: "#fff", borderRadius: 14, padding: 28, boxShadow: "0 2px 8px rgba(0,0,0,0.06)" }}>
           <h2 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: "0 0 20px" }}>Send Message</h2>
           <form onSubmit={send}>
@@ -112,6 +139,7 @@ export default function Notifications() {
               <option value="all">All Users</option>
               <option value="plan">By Plan</option>
               <option value="business">Specific Business</option>
+              <option value="segment">Group (never sold, quiet, pending)</option>
             </select>
 
             {form.targetType === "plan" && (
@@ -123,6 +151,17 @@ export default function Notifications() {
                   <option value="iterambere">Iterambere</option>
                   <option value="inkunga">Agaciro</option>
                 </select>
+              </>
+            )}
+
+            {form.targetType === "segment" && (
+              <>
+                <label style={label}>GROUP</label>
+                <select value={form.targetValue} onChange={e => setForm({ ...form, targetValue: e.target.value })} style={field}>
+                  <option value="">-- Select group --</option>
+                  {Object.keys(SEGS).map(k => <option key={k} value={k}>{SEGS[k]}</option>)}
+                </select>
+                {form.targetValue && <div style={{ fontSize: 12, color: GRAY, margin: "-8px 0 16px" }}>{segList.length} business(es) will receive this, one by one.</div>}
               </>
             )}
 
@@ -158,7 +197,7 @@ export default function Notifications() {
 
             <button type="submit" disabled={loading || !form.title || !form.body || needsTarget}
               style={{ width: "100%", padding: 14, background: loading || !form.title || !form.body || needsTarget ? GRAY : NAVY, color: "#fff", border: "none", borderRadius: 10, fontWeight: 800, cursor: "pointer", fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              <Send size={16} /> {loading ? "Sending..." : "Send"}
+              <Send size={16} /> {loading ? (progress || "Sending...") : "Send"}
             </button>
           </form>
         </div>
