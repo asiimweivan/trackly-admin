@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { TrendingUp, Wallet, Calendar, Store, TrendingDown } from "lucide-react";
 import { adminApi } from "../api/admin";
 import { effectivePlan } from "../utils/plans";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
+import { ComposedChart, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, Line } from "recharts";
+import { kDay, lastNDays } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GOLD = "#D4860A"; const GRAY = "#9CA3AF"; const RED = "#EF4444";
 
@@ -47,6 +48,17 @@ export default function Analytics() {
       revenueK: Math.round((b.totalRevenue || 0) / 1000),
     }));
 
+  // Growth: cumulative businesses and daily signups, last 60 days (Kigali days)
+  const gDays = lastNDays(60), perDay: Record<string, number> = {};
+  businesses.forEach((b: any) => { const d = kDay(b.createdAt); if (d) perDay[d] = (perDay[d] || 0) + 1; });
+  let run = businesses.filter((b: any) => { const d = kDay(b.createdAt); return d && d < gDays[0]; }).length;
+  const growth = gDays.map(d => { run += perDay[d] || 0; return { d: d.slice(5), total: run, n: perDay[d] || 0 }; });
+  const sellerCount = businesses.filter((b: any) => Number(b.totalSales || 0) > 0).length;
+  const sellerData = [
+    { name: "Has sold", value: sellerCount, color: TEAL },
+    { name: "Never sold", value: Math.max(0, businesses.length - sellerCount), color: "#94A3B8" },
+  ];
+
   const cards = [
     { label: "Revenue this month", value: `${(stats?.totalRevenueThisMonth || 0).toLocaleString()} RWF`, icon: <Wallet size={20} color={TEAL} />, color: TEAL },
     { label: "Revenue all time", value: `${(stats?.totalRevenueAllTime || 0).toLocaleString()} RWF`, icon: <Calendar size={20} color={NAVY} />, color: NAVY },
@@ -64,7 +76,7 @@ export default function Analytics() {
         <p style={{ color: GRAY, margin: "4px 0 0", fontSize: 13 }}>Platform performance overview</p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 16, marginBottom: 24 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 16, marginBottom: 24 }}>
         {cards.map(c => (
           <div key={c.label} style={{ background: "#fff", borderRadius: 12, padding: 20, boxShadow: "0 2px 8px rgba(0,0,0,0.05)", borderTop: `3px solid ${c.color}` }}>
             <div style={{ width: 36, height: 36, borderRadius: 9, background: c.color + "15", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10 }}>{c.icon}</div>
@@ -97,6 +109,35 @@ export default function Analytics() {
                 {statusData.map((entry, index) => <Cell key={index} fill={entry.color} />)}
               </Pie>
               <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 20, marginBottom: 20 }}>
+        <div style={{ background: "#fff", borderRadius: 12, padding: 24, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <h3 style={{ fontSize: 14, fontWeight: 800, color: NAVY, margin: "0 0 4px" }}>Growth, last 60 days</h3>
+          <p style={{ fontSize: 11, color: GRAY, margin: "0 0 16px" }}>Total businesses (line) and new signups per day (bars)</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <ComposedChart data={growth}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+              <XAxis dataKey="d" tick={{ fontSize: 10 }} interval={6} />
+              <YAxis yAxisId="l" allowDecimals={false} tick={{ fontSize: 11 }} width={30} />
+              <YAxis yAxisId="r" orientation="right" allowDecimals={false} tick={{ fontSize: 11 }} width={34} />
+              <Tooltip formatter={(v: any, name: any) => [v, name === "total" ? "Total businesses" : "New signups"]} />
+              <Bar yAxisId="l" dataKey="n" fill={TEAL} name="n" radius={[3, 3, 0, 0]} />
+              <Line yAxisId="r" type="monotone" dataKey="total" stroke={NAVY} strokeWidth={2} dot={false} name="total" />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ background: "#fff", borderRadius: 12, padding: 24, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <h3 style={{ fontSize: 14, fontWeight: 800, color: NAVY, margin: "0 0 4px" }}>Activation</h3>
+          <p style={{ fontSize: 11, color: GRAY, margin: "0 0 16px" }}>Signups that recorded at least one sale</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <PieChart>
+              <Pie data={sellerData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
+                {sellerData.map((entry, index) => <Cell key={index} fill={entry.color} />)}
+              </Pie>
             </PieChart>
           </ResponsiveContainer>
         </div>
