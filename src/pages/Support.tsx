@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Headphones, Plus, Mail, Smartphone, Send, Search, MessageCircle, Phone } from "lucide-react";
 import { adminApi } from "../api/admin";
+import { helloMsg } from "../utils/messages";
 import { waLink, telLink } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GRAY = "#9CA3AF"; const RED = "#EF4444";
@@ -172,7 +173,7 @@ export default function Support() {
                       <div style={{ fontWeight: 700, color: NAVY, fontSize: 13 }}>{t.businessName || t.contactName || "Unknown"}</div>
                       <div style={{ fontSize: 11, color: GRAY, display: "flex", alignItems: "center", gap: 8 }}>
                         {t.contactPhone || t.contactEmail || ""}
-                        {waLink(t.contactPhone) && <a href={waLink(t.contactPhone, "Hello, this is Trackly Support. We received your message and we are here to help. Call 0785004175 or email support@ivanexo.com.")} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={15} /></a>}
+                        {waLink(t.contactPhone) && <a href={waLink(t.contactPhone, helloMsg(t.contactName))} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={15} /></a>}
                         {telLink(t.contactPhone) && <a href={telLink(t.contactPhone)} onClick={e => e.stopPropagation()} title="Call" style={{ color: NAVY, display: "flex" }}><Phone size={14} /></a>}
                       </div>
                     </button>

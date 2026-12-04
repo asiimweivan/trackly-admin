@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { planLabel, effectivePlan } from "../utils/plans";
 import { Store, Search, BadgeCheck, Info, MessageCircle, Phone, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { adminApi } from "../api/admin";
+import { bizMsg } from "../utils/messages";
 import { flags, loginMap, waLink, telLink, downloadCsv, kDay, NAVY, TEAL, GOLD, GRAY } from "../utils/biz";
 
 const BLUE = "#1D9BF0";
@@ -220,7 +221,7 @@ export default function Businesses() {
                     <td style={{ padding: "14px 16px", fontSize: 11, color: GRAY }}>{kDay(b.createdAt)}</td>
                     <td style={{ padding: "14px 16px" }}>
                       <div style={{ display: "flex", gap: 10 }}>
-                        {waLink(b.ownerPhone) && <a href={waLink(b.ownerPhone)} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={18} /></a>}
+                        {waLink(b.ownerPhone) && <a href={waLink(b.ownerPhone, bizMsg(b, f))} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={18} /></a>}
                         {telLink(b.ownerPhone) && <a href={telLink(b.ownerPhone)} title="Call" style={{ color: NAVY, display: "flex" }}><Phone size={17} /></a>}
                       </div>
                     </td>

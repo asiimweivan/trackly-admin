@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Search, MessageCircle, Phone, Download } from "lucide-react";
 import { planLabel, effectivePlan } from "../utils/plans";
 import { adminApi } from "../api/admin";
+import { pendingMsg, expiringMsg, helloMsg } from "../utils/messages";
 import { waLink, telLink, downloadCsv, kDay, pdate } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GOLD = "#D4860A"; const GRAY = "#9CA3AF";
@@ -160,7 +161,7 @@ export default function Subscriptions() {
                         {hasPlan && (
                           <button onClick={() => cancel(s.businessId, s.businessName)} style={{ background: "#FEF2F2", color: "#EF4444", border: "1px solid #FECACA", borderRadius: 8, padding: "6px 12px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Move to Ubuntu</button>
                         )}
-                        {waLink(s.ownerPhone) && <a href={waLink(s.ownerPhone, kind(s) === "pending" ? "Hello, this is Trackly. Your plan payment is still pending. You can start small at 3,000 RWF to unlock more features. Need help? Call 0785004175." : kind(s) === "expiring" ? "Hello, this is Trackly. Your plan ends soon. Renew to keep all your features. Need help? Call 0785004175." : "")} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex", alignItems: "center" }}><MessageCircle size={18} /></a>}
+                        {waLink(s.ownerPhone) && <a href={waLink(s.ownerPhone, kind(s) === "pending" ? pendingMsg(s.ownerName) : kind(s) === "expiring" ? expiringMsg(s.ownerName) : helloMsg(s.ownerName))} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex", alignItems: "center" }}><MessageCircle size={18} /></a>}
                         {telLink(s.ownerPhone) && <a href={telLink(s.ownerPhone)} title="Call" style={{ color: NAVY, display: "flex", alignItems: "center" }}><Phone size={17} /></a>}
                       </div>
                     </td>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { planLabel } from "../utils/plans";
 import { Wallet, ReceiptText, Building2, Gift, Search, Download, MessageCircle, Phone } from "lucide-react";
 import { adminApi } from "../api/admin";
+import { pendingMsg } from "../utils/messages";
 import { waLink, telLink, downloadCsv, kDay } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GOLD = "#D4860A"; const GRAY = "#9CA3AF";
@@ -141,7 +142,7 @@ export default function Payments() {
                 <div style={{ fontWeight: 700, color: NAVY, fontSize: 13 }}>{s.businessName}</div>
                 <div style={{ fontSize: 11, color: GRAY }}>{planLabel(s.planKey)} &middot; {s.ownerPhone}</div>
               </div>
-              {waLink(s.ownerPhone) && <a href={waLink(s.ownerPhone, "Hello, this is Trackly. Your plan payment is still pending. You can start small at 3,000 RWF to unlock more features. Need help? Call 0785004175.")} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={18} /></a>}
+              {waLink(s.ownerPhone) && <a href={waLink(s.ownerPhone, pendingMsg(s.contactName || s.ownerName || s.businessName))} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={18} /></a>}
               {telLink(s.ownerPhone) && <a href={telLink(s.ownerPhone)} title="Call" style={{ color: NAVY, display: "flex" }}><Phone size={17} /></a>}
             </div>
           ))}

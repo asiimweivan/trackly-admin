@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { adminApi } from "../api/admin";
 import Attention from "../components/Attention";
+import { pendingMsg, neverSoldMsg, quietMsg } from "../utils/messages";
 import { flags, loginMap, kDay, lastNDays } from "../utils/biz";
 import { effectivePlan } from "../utils/plans";
 
@@ -144,11 +145,11 @@ export default function Dashboard() {
       <h2 style={{ fontSize: 16, fontWeight: 800, color: NAVY, margin: "0 0 12px" }}>Needs attention</h2>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 20, marginBottom: 28 }}>
         <Attention title="Pending payment" color={GOLD} total={pendingL.length} to="/businesses?filter=pending" items={pendingL.slice(0, 5).map(x => toItem(x, "payment not completed"))}
-          wa={i => `Hello ${i.owner.split(" ")[0]}, this is Trackly. Your plan payment is still pending. You can start small at 3,000 RWF to unlock more features. Need help? Call 0785004175.`} />
+          wa={i => pendingMsg(i.owner)} />
         <Attention title="Signed up, never sold" color={PURPLE} total={neverL.length} to="/businesses?filter=never" items={neverL.slice(0, 5).map(x => toItem(x, `joined ${x.f.ageDays}d ago`))}
-          wa={i => `Hello ${i.owner.split(" ")[0]}, this is Trackly. Record your first sale in seconds: tap "Gurisha byihuse", type what you sold and the amount. Need help? Call 0785004175.`} />
+          wa={i => neverSoldMsg(i.owner)} />
         <Attention title="Quiet for 7+ days" color="#EF4444" total={quietL.length} to="/businesses?filter=quiet" items={quietL.slice(0, 5).map(x => toItem(x, `last login ${x.f.loginDays}d ago`))}
-          wa={i => `Hello ${i.owner.split(" ")[0]}, this is Trackly. We have not seen you for a while. Is everything fine? Call 0785004175 or email support@ivanexo.com and we will help.`} />
+          wa={i => quietMsg(i.owner)} />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))", gap: 20 }}>
