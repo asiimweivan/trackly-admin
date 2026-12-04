@@ -65,6 +65,15 @@ export default function Agents() {
   const [voidReason, setVoidReason] = useState("");
 
   const [stuck, setStuck]       = useState<any[]>([]);
+  const [aLang, setALang]       = useState<"rw" | "en" | "fr">("rw");
+  const nm = (n?: string) => { const w = String(n || "").trim().split(/\s+/)[0] || ""; return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
+  const APP_LINK = "https://trackly.ivanexo.com/app/";
+  const agentMsg = (u: any) => {
+    const n = nm(u.fullName);
+    if (aLang === "en") return `Hello ${n}, welcome to Trackly. You started to become a Trackly agent but did not finish.\n\nContinue where you stopped here: ${APP_LINK}\nLog in with the phone number you registered with. The agent application opens straight away, with your name and phone already filled in. It takes about 3 minutes.\n\nNeed help? Call 0785004175 or email support@ivanexo.com.`;
+    if (aLang === "fr") return `Bonjour ${n}, bienvenue sur Trackly. Vous avez commencé à devenir agent Trackly mais vous n'avez pas terminé.\n\nReprenez là où vous vous êtes arrêté ici : ${APP_LINK}\nConnectez-vous avec le numéro de téléphone utilisé à l'inscription. Le formulaire d'agent s'ouvre tout de suite, avec votre nom et votre téléphone déjà remplis. Cela prend environ 3 minutes.\n\nBesoin d'aide ? Appelez le 0785004175 ou écrivez à support@ivanexo.com.`;
+    return `Muraho ${n}, murakaza neza kuri Trackly. Watangiye kwiyandikisha nk'agent wa Trackly ariko ntiwarangije.\n\nRangiriza aho wari ugeze hano: ${APP_LINK}\nWinjire ukoresheje telefone wiyandikishishije. Ifishi izahita ifunguka, amazina na telefone byamaze kwandikwamo. Bifata nk'iminota 3.\n\nUkeneye ubufasha? Hamagara 0785004175 cyangwa wandike kuri support@ivanexo.com.`;
+  };
   useEffect(() => {
     Promise.all([adminApi.getUsers().then((r: any) => r.data).catch(() => []), adminApi.getAllAgents().then((r: any) => r.data).catch(() => [])])
       .then(([us, ap]: any[]) => {
@@ -241,14 +250,19 @@ export default function Agents() {
           {stuck.length > 0 && (
             <div style={{ background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 2px 8px rgba(0,0,0,0.06)", borderTop: `3px solid ${GOLD}`, marginBottom: 24 }}>
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: NAVY }}>Registered as agent, application not sent <span style={{ color: GOLD }}>{stuck.length}</span></h3>
-              <p style={{ margin: "4px 0 12px", fontSize: 12, color: GRAY }}>These people created an agent account but never finished the application form, so they do not appear in Pending Review. Send them a reminder.</p>
+              <p style={{ margin: "4px 0 12px", fontSize: 12, color: GRAY }}>These people created an agent account but never finished the application form, so they do not appear in Pending Review. Tap the green WhatsApp icon: the message is already written in the language you choose. You can edit it in WhatsApp before sending.</p>
+              <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+                {([["rw", "Kinyarwanda"], ["en", "English"], ["fr", "Français"]] as const).map(([k, l]) => (
+                  <button key={k} onClick={() => setALang(k)} style={{ padding: "6px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: "pointer", border: aLang === k ? "none" : "1px solid #E5E7EB", background: aLang === k ? NAVY : "#fff", color: aLang === k ? "#fff" : "#6B7280" }}>{l}</button>
+                ))}
+              </div>
               {stuck.map((u: any) => (
                 <div key={u.id || u.phone} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderTop: "1px solid #F3F4F6" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{u.fullName}</div>
                     <div style={{ fontSize: 11, color: GRAY }}>{u.phone} &middot; joined {daysSince(u.createdAt) === 0 ? "today" : `${daysSince(u.createdAt)}d ago`}</div>
                   </div>
-                  {waLink(u.phone) && <a href={waLink(u.phone, `Hello ${String(u.fullName || "").split(" ")[0]}, welcome to Trackly. You started to become a Trackly agent. Finish your application in the app, it takes about 3 minutes. Need help? Call 0785004175 or email support@ivanexo.com.`)} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={19} /></a>}
+                  {waLink(u.phone) && <a href={waLink(u.phone, agentMsg(u))} target="_blank" rel="noreferrer" title="Open WhatsApp with the message ready" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={19} /></a>}
                   {telLink(u.phone) && <a href={telLink(u.phone)} title="Call" style={{ color: NAVY, display: "flex" }}><Phone size={18} /></a>}
                 </div>
               ))}
