@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { adminApi } from "../api/admin";
+import { MessageCircle, Phone } from "lucide-react";
+import { waLink, telLink, last9, daysSince } from "../utils/biz";
 
 const NAVY = "#1B2A5A"; const TEAL = "#1DAA8A"; const GOLD = "#D4860A";
 const RED = "#EF4444"; const GRAY = "#9CA3AF";
@@ -62,6 +64,15 @@ export default function Agents() {
   const [voidTarget, setVoidTarget] = useState<any>(null);
   const [voidReason, setVoidReason] = useState("");
 
+  const [stuck, setStuck]       = useState<any[]>([]);
+  useEffect(() => {
+    Promise.all([adminApi.getUsers().then((r: any) => r.data).catch(() => []), adminApi.getAllAgents().then((r: any) => r.data).catch(() => [])])
+      .then(([us, ap]: any[]) => {
+        const applied = new Set((ap || []).map((a: any) => last9(a.phone)));
+        setStuck((us || []).filter((u: any) => /PENDING/i.test(String(u.role || "")) && /AGENT/i.test(String(u.role || "")) && !applied.has(last9(u.phone)))
+          .sort((a: any, b: any) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))));
+      });
+  }, []);
   const [busyId, setBusyId]   = useState<string | null>(null);
   const [msg, setMsg]         = useState("");
   const [windows, setWindows] = useState<Record<string, number | null>>({});
@@ -227,8 +238,24 @@ export default function Agents() {
       {/* ============================ APPLICATIONS ============================ */}
       {view === "applications" && (
         <>
+          {stuck.length > 0 && (
+            <div style={{ background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 2px 8px rgba(0,0,0,0.06)", borderTop: `3px solid ${GOLD}`, marginBottom: 24 }}>
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: NAVY }}>Registered as agent, application not sent <span style={{ color: GOLD }}>{stuck.length}</span></h3>
+              <p style={{ margin: "4px 0 12px", fontSize: 12, color: GRAY }}>These people created an agent account but never finished the application form, so they do not appear in Pending Review. Send them a reminder.</p>
+              {stuck.map((u: any) => (
+                <div key={u.id || u.phone} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderTop: "1px solid #F3F4F6" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{u.fullName}</div>
+                    <div style={{ fontSize: 11, color: GRAY }}>{u.phone} &middot; joined {daysSince(u.createdAt) === 0 ? "today" : `${daysSince(u.createdAt)}d ago`}</div>
+                  </div>
+                  {waLink(u.phone) && <a href={waLink(u.phone, `Hello ${String(u.fullName || "").split(" ")[0]}, welcome to Trackly. You started to become a Trackly agent. Finish your application in the app, it takes about 3 minutes. Need help? Call 0785004175 or email support@ivanexo.com.`)} target="_blank" rel="noreferrer" title="WhatsApp" style={{ color: "#25D366", display: "flex" }}><MessageCircle size={19} /></a>}
+                  {telLink(u.phone) && <a href={telLink(u.phone)} title="Call" style={{ color: NAVY, display: "flex" }}><Phone size={18} /></a>}
+                </div>
+              ))}
+            </div>
+          )}
           {stats && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 24 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14, marginBottom: 24 }}>
               {[
                 { label: "Total Agents", value: stats.totalAgents, color: NAVY },
                 { label: "Pending Review", value: stats.pendingReview, color: GOLD },
